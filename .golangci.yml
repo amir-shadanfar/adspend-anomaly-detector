@@ -1,0 +1,21 @@
+version: "2"
+
+linters:
+  # errcheck, govet, ineffassign, staticcheck and unused
+  default: standard
+  enable:
+    - bodyclose # unclosed HTTP response bodies
+    - errorlint # error comparisons that break with wrapping
+    - misspell
+    - noctx # HTTP requests without a context
+    - revive # style and naming
+    - unconvert # redundant type conversions
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/amir-shadanfar/adspend-anomaly-detector
