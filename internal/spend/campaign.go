@@ -5,10 +5,10 @@ import "time"
 // Platform identifies an ad platform.
 type Platform string
 
-// Status is the delivery state of a campaign.
+// Status is the delivery state of a campaign or ad group.
 type Status string
 
-// Campaign states.
+// Delivery states.
 const (
 	StatusActive Status = "active"
 	StatusPaused Status = "paused"
