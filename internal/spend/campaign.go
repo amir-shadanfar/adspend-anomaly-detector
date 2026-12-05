@@ -5,7 +5,7 @@ import "time"
 // Platform identifies an ad platform.
 type Platform string
 
-// Status is the delivery state of a campaign or ad group.
+// Status is the delivery state of a campaign, ad group or ad.
 type Status string
 
 // Delivery states.
