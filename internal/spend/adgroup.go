@@ -12,9 +12,9 @@ type AdGroup struct {
 	Key    AdGroupKey
 	Name   string
 	Status Status
-	// DailyBudget limits this ad group only. The campaign budget still applies
+	// Budget limits this ad group only. The campaign budget still applies
 	// to all of its ad groups together.
-	DailyBudget Micros
+	Budget Budget
 }
 
 // Active reports whether the ad group itself is enabled. It can only spend if

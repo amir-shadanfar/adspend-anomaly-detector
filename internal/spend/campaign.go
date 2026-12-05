@@ -23,11 +23,11 @@ type CampaignKey struct {
 
 // Campaign is the current configuration of an advertising campaign.
 type Campaign struct {
-	Key         CampaignKey
-	Name        string
-	Status      Status
-	Currency    string // ISO 4217 code, for example "EUR"
-	DailyBudget Micros
+	Key      CampaignKey
+	Name     string
+	Status   Status
+	Currency string // ISO 4217 code, for example "EUR"
+	Budget   Budget
 }
 
 // Active reports whether the campaign is currently allowed to spend.
