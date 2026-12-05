@@ -41,7 +41,24 @@ make run-detector     # run the detector
 make run-mockplatform # run the mock ad platform server
 ```
 
-At this stage both commands only log their name and version, then exit.
+At this stage the detector only logs its name and version, then exits.
+
+### Mock platform
+
+The mock server listens on `localhost:8080`:
+
+| Endpoint | Response |
+|---|---|
+| `GET /healthz` | `ok` |
+| `GET /version` | build version |
+| `GET /campaigns` | one page of campaigns as JSON |
+
+`/campaigns` accepts `limit` (1 to 100, default 50) and `cursor`, the `next_cursor` value of the previous page. The last page has no `next_cursor`.
+
+```bash
+curl "http://localhost:8080/campaigns?limit=2"
+curl "http://localhost:8080/campaigns?limit=2&cursor=c-2"
+```
 
 ## Project layout
 
