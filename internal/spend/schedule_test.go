@@ -32,3 +32,36 @@ func TestScheduleDays(t *testing.T) {
 		})
 	}
 }
+
+func TestScheduleWithin(t *testing.T) {
+	day := func(month time.Month, day int) time.Time {
+		return time.Date(2026, month, day, 0, 0, 0, 0, time.UTC)
+	}
+	campaign := Schedule{Start: day(time.June, 1), End: day(time.August, 31)}
+	openEnded := Schedule{Start: day(time.June, 1)}
+
+	tests := []struct {
+		name  string
+		inner Schedule
+		outer Schedule
+		want  bool
+	}{
+		{name: "inside", inner: Schedule{Start: day(time.June, 15), End: day(time.July, 15)}, outer: campaign, want: true},
+		{name: "same dates", inner: campaign, outer: campaign, want: true},
+		{name: "ends one day too late", inner: Schedule{Start: day(time.June, 1), End: day(time.September, 1)}, outer: campaign},
+		{name: "starts one day too early", inner: Schedule{Start: day(time.May, 31), End: day(time.July, 1)}, outer: campaign},
+		{name: "starts before and ends after", inner: Schedule{Start: day(time.May, 1), End: day(time.September, 30)}, outer: campaign},
+		{name: "no end inside an ending parent", inner: Schedule{Start: day(time.June, 15)}, outer: campaign},
+		{name: "any end inside an open-ended parent", inner: Schedule{Start: day(time.June, 15), End: day(time.December, 31)}, outer: openEnded, want: true},
+		{name: "no end inside an open-ended parent", inner: Schedule{Start: day(time.June, 15)}, outer: openEnded, want: true},
+		{name: "no start date", inner: Schedule{End: day(time.July, 1)}, outer: campaign},
+		{name: "parent without a start date", inner: campaign, outer: Schedule{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.inner.Within(tt.outer); got != tt.want {
+				t.Errorf("Within() = %t, want %t", got, tt.want)
+			}
+		})
+	}
+}
