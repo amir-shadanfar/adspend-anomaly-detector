@@ -1,6 +1,9 @@
 package spend
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestCampaignActive(t *testing.T) {
 	tests := []struct {
@@ -31,6 +34,13 @@ func TestCampaignExcessAdGroupBudget(t *testing.T) {
 	}
 	paused := group(key, 90)
 	paused.Status = StatusPaused
+	// 100 micros over ten days is 10 micros a day.
+	lifetime := AdGroup{
+		Key:      AdGroupKey{Campaign: key},
+		Status:   StatusActive,
+		Schedule: Schedule{Start: time.Date(2026, time.June, 1, 0, 0, 0, 0, time.UTC), End: time.Date(2026, time.June, 10, 0, 0, 0, 0, time.UTC)},
+		Budget:   Budget{Lifetime: 100},
+	}
 
 	tests := []struct {
 		name   string
@@ -42,6 +52,7 @@ func TestCampaignExcessAdGroupBudget(t *testing.T) {
 		{name: "no ad groups", daily: 100, wantOK: true},
 		{name: "below the campaign budget", daily: 100, groups: []AdGroup{group(key, 40), group(key, 50)}, wantOK: true},
 		{name: "above the campaign budget", daily: 100, groups: []AdGroup{group(key, 60), group(key, 50)}, want: 10, wantOK: true},
+		{name: "lifetime ad group uses its own schedule", daily: 100, groups: []AdGroup{group(key, 95), lifetime}, want: 5, wantOK: true},
 		{name: "paused ad groups are ignored", daily: 100, groups: []AdGroup{group(key, 60), paused}, wantOK: true},
 		{name: "other campaigns are ignored", daily: 100, groups: []AdGroup{group(key, 60), group(other, 90)}, wantOK: true},
 		{name: "campaign without budget", groups: []AdGroup{group(key, 60)}},
