@@ -54,16 +54,21 @@ The mock server listens on `localhost:8080`:
 | `GET /campaigns` | one page of campaigns as JSON |
 | `GET /campaigns/{id}/adgroups` | one page of the ad groups of a campaign |
 | `GET /adgroups/{id}/ads` | one page of the ads of an ad group |
+| `GET /campaigns/{id}/spend` | total spend of a campaign |
+| `GET /adgroups/{id}/spend` | total spend of an ad group |
 
 The data has three levels, as on most ad platforms: a campaign has many ad groups, and an ad group has many ads. An unknown parent ID returns 404.
 
 All three lists are paginated the same way. They accept `limit` (1 to 100, default 50) and `cursor`, the `next_cursor` value of the previous page. The cursor is the ID of the last item seen, and the next page starts after it, so a removed item does not break a client in the middle of a run. The last page has no `next_cursor`. An invalid `limit` returns 400.
+
+Spend is a running total from the start date up to and including the day `through` (`YYYY-MM-DD`, default yesterday, because the current day is not final). It stops growing after the end date. Ads have no spend of their own, and each level reports separately, so the spend of a campaign does not have to equal the sum of its ad groups. The numbers are computed from the dates, so the same request always returns the same answer.
 
 ```bash
 curl "http://localhost:8080/campaigns?limit=2"
 curl "http://localhost:8080/campaigns?limit=2&cursor=c-2"
 curl "http://localhost:8080/campaigns/c-2/adgroups?limit=2"
 curl "http://localhost:8080/adgroups/g-1/ads"
+curl "http://localhost:8080/campaigns/c-1/spend?through=2026-06-04"
 ```
 
 ## Project layout
