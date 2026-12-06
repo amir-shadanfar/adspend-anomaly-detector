@@ -23,6 +23,26 @@ func (s Schedule) Days() (int, bool) {
 	return days, true
 }
 
+// Within reports whether s lies inside outer: it does not start before outer
+// starts and, if outer has an end date, ends on or before it. A schedule
+// without an end date is not within one that has an end date. If either start
+// date is missing, it cannot be told, so the answer is false.
+func (s Schedule) Within(outer Schedule) bool {
+	if s.Start.IsZero() || outer.Start.IsZero() {
+		return false
+	}
+	if calendarDay(s.Start).Before(calendarDay(outer.Start)) {
+		return false
+	}
+	if outer.End.IsZero() {
+		return true
+	}
+	if s.End.IsZero() {
+		return false
+	}
+	return !calendarDay(s.End).After(calendarDay(outer.End))
+}
+
 // countDays returns the number of calendar days from start to end, counting
 // both. The result is less than 1 if end is on an earlier day than start.
 func countDays(start, end time.Time) int {
