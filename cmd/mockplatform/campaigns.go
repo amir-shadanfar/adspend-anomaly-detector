@@ -3,12 +3,6 @@ package main
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
-)
-
-const (
-	defaultLimit = 50
-	maxLimit     = 100
 )
 
 // campaign is a campaign as the mock platform API returns it.
@@ -38,46 +32,18 @@ var campaigns = []campaign{
 // parameters are limit, the page size, and cursor, the next_cursor value of
 // the previous page.
 func handleCampaigns(w http.ResponseWriter, r *http.Request) {
-	query := r.URL.Query()
-
-	limit, ok := parseLimit(query.Get("limit"))
-	if !ok {
-		http.Error(w, "invalid limit", http.StatusBadRequest)
+	idAt := func(i int) string { return campaigns[i].ID }
+	page, err := newPageRange(r.URL.Query(), len(campaigns), idAt)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	start := 0
-	if cursor := query.Get("cursor"); cursor != "" {
-		index := findCampaign(cursor)
-		if index < 0 {
-			http.Error(w, "unknown cursor", http.StatusBadRequest)
-			return
-		}
-		start = index + 1
-	}
-
-	end := min(start+limit, len(campaigns))
-	page := campaignList{Campaigns: campaigns[start:end]}
-	if end < len(campaigns) {
-		page.NextCursor = campaigns[end-1].ID
-	}
+	list := campaignList{Campaigns: campaigns[page.start:page.end], NextCursor: page.next}
 
 	w.Header().Set("Content-Type", "application/json")
 	// These types always encode, so only the write to the client can fail.
-	_ = json.NewEncoder(w).Encode(page)
-}
-
-// parseLimit returns the page size requested by text, which may be empty.
-// The second result is false if text is not a number from 1 to maxLimit.
-func parseLimit(text string) (int, bool) {
-	if text == "" {
-		return defaultLimit, true
-	}
-	limit, err := strconv.Atoi(text)
-	if err != nil || limit < 1 || limit > maxLimit {
-		return 0, false
-	}
-	return limit, true
+	_ = json.NewEncoder(w).Encode(list)
 }
 
 // findCampaign returns the position of the campaign with the given ID,
