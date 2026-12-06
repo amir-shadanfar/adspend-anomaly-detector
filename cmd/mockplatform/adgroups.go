@@ -1,0 +1,51 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+)
+
+// adGroup is an ad group as the mock platform API returns it.
+type adGroup struct {
+	ID                string `json:"id"`
+	CampaignID        string `json:"campaign_id"`
+	Name              string `json:"name"`
+	Status            string `json:"status"`
+	DailyBudgetMicros int64  `json:"daily_budget_micros"`
+}
+
+// adGroupList is the response body of GET /campaigns/{id}/adgroups.
+type adGroupList struct {
+	AdGroups []adGroup `json:"ad_groups"`
+}
+
+// adGroups is the fixed data served by the mock platform. The budgets of the
+// active ad groups of a campaign stay within the budget of the campaign.
+var adGroups = []adGroup{
+	{ID: "g-1", CampaignID: "c-1", Name: "Germany", Status: "active", DailyBudgetMicros: 30_000_000},
+	{ID: "g-2", CampaignID: "c-1", Name: "Austria", Status: "active", DailyBudgetMicros: 20_000_000},
+	{ID: "g-3", CampaignID: "c-2", Name: "Brand terms", Status: "active", DailyBudgetMicros: 70_000_000},
+	{ID: "g-4", CampaignID: "c-2", Name: "Competitor terms", Status: "active", DailyBudgetMicros: 40_000_000},
+	{ID: "g-5", CampaignID: "c-2", Name: "Generic terms", Status: "paused", DailyBudgetMicros: 30_000_000},
+}
+
+// handleAdGroups returns the ad groups of the campaign named in the URL.
+func handleAdGroups(w http.ResponseWriter, r *http.Request) {
+	campaignID := r.PathValue("id")
+	if findCampaign(campaignID) < 0 {
+		http.Error(w, "unknown campaign", http.StatusNotFound)
+		return
+	}
+
+	// An empty, non-nil slice is encoded as [] and a nil slice as null.
+	list := adGroupList{AdGroups: []adGroup{}}
+	for _, g := range adGroups {
+		if g.CampaignID == campaignID {
+			list.AdGroups = append(list.AdGroups, g)
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	// These types always encode, so only the write to the client can fail.
+	_ = json.NewEncoder(w).Encode(list)
+}
