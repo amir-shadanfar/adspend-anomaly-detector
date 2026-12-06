@@ -11,6 +11,8 @@ type ad struct {
 	AdGroupID string `json:"ad_group_id"`
 	Name      string `json:"name"`
 	Status    string `json:"status"`
+	StartDate string `json:"start_date"`         // YYYY-MM-DD
+	EndDate   string `json:"end_date,omitempty"` // YYYY-MM-DD, empty if open-ended
 }
 
 // adList is the response body of GET /adgroups/{id}/ads.
@@ -22,11 +24,11 @@ type adList struct {
 
 // ads is the fixed data served by the mock platform.
 var ads = []ad{
-	{ID: "a-1", AdGroupID: "g-1", Name: "Banner 300x250", Status: "active"},
-	{ID: "a-2", AdGroupID: "g-1", Name: "Banner 728x90", Status: "paused"},
-	{ID: "a-3", AdGroupID: "g-2", Name: "Banner 300x250", Status: "active"},
-	{ID: "a-4", AdGroupID: "g-3", Name: "Text ad", Status: "active"},
-	{ID: "a-5", AdGroupID: "g-3", Name: "Text ad with extension", Status: "active"},
+	{ID: "a-1", AdGroupID: "g-1", Name: "Banner 300x250", Status: "active", StartDate: "2026-06-01", EndDate: "2026-08-31"},
+	{ID: "a-2", AdGroupID: "g-1", Name: "Banner 728x90", Status: "paused", StartDate: "2026-06-15", EndDate: "2026-07-31"},
+	{ID: "a-3", AdGroupID: "g-2", Name: "Banner 300x250", Status: "active", StartDate: "2026-06-01", EndDate: "2026-08-31"},
+	{ID: "a-4", AdGroupID: "g-3", Name: "Text ad", Status: "active", StartDate: "2026-06-01"},
+	{ID: "a-5", AdGroupID: "g-3", Name: "Text ad with extension", Status: "active", StartDate: "2026-07-01", EndDate: "2026-09-30"},
 }
 
 // handleAds returns one page of the ads of the ad group named in the URL. It
