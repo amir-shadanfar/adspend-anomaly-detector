@@ -12,6 +12,12 @@ type campaign struct {
 	Status            string `json:"status"`
 	Currency          string `json:"currency"`
 	DailyBudgetMicros int64  `json:"daily_budget_micros"`
+	StartDate         string `json:"start_date"`         // YYYY-MM-DD
+	EndDate           string `json:"end_date,omitempty"` // YYYY-MM-DD, empty if open-ended
+
+	// spendPermille is how much of its daily budget the campaign really spends,
+	// in thousandths: 1000 is exactly on budget. It is not part of the API.
+	spendPermille int64
 }
 
 // campaignList is the response body of GET /campaigns.
@@ -23,9 +29,9 @@ type campaignList struct {
 
 // campaigns is the fixed data served by the mock platform.
 var campaigns = []campaign{
-	{ID: "c-1", Name: "Summer sale", Status: "active", Currency: "EUR", DailyBudgetMicros: 50_000_000},
-	{ID: "c-2", Name: "Brand search", Status: "active", Currency: "EUR", DailyBudgetMicros: 120_000_000},
-	{ID: "c-3", Name: "Winter teaser", Status: "paused", Currency: "EUR", DailyBudgetMicros: 15_500_000},
+	{ID: "c-1", Name: "Summer sale", Status: "active", Currency: "EUR", DailyBudgetMicros: 50_000_000, StartDate: "2026-06-01", EndDate: "2026-08-31", spendPermille: 1000},
+	{ID: "c-2", Name: "Brand search", Status: "active", Currency: "EUR", DailyBudgetMicros: 120_000_000, StartDate: "2026-06-01", spendPermille: 1600},
+	{ID: "c-3", Name: "Winter teaser", Status: "paused", Currency: "EUR", DailyBudgetMicros: 15_500_000, StartDate: "2026-05-15", EndDate: "2026-06-14", spendPermille: 400},
 }
 
 // handleCampaigns returns one page of campaigns as JSON. The optional query
