@@ -8,32 +8,37 @@ import (
 	"time"
 )
 
-func TestCampaignSpendHandler(t *testing.T) {
+func TestSpendHandler(t *testing.T) {
 	// Fixed clock: yesterday is 4 June 2026.
 	now := func() time.Time { return time.Date(2026, time.June, 5, 10, 0, 0, 0, time.UTC) }
 
 	tests := []struct {
 		name        string
-		campaignID  string
+		lookup      spendLookup
+		id          string
 		query       string
 		wantStatus  int
 		wantSpend   int64
 		wantThrough string
 	}{
-		{name: "defaults to yesterday", campaignID: "c-1", wantStatus: http.StatusOK, wantSpend: 200_000_000, wantThrough: "2026-06-04"},
-		{name: "explicit day", campaignID: "c-2", query: "?through=2026-06-03", wantStatus: http.StatusOK, wantSpend: 576_000_000, wantThrough: "2026-06-03"},
-		{name: "stops at the end date", campaignID: "c-3", query: "?through=2026-12-31", wantStatus: http.StatusOK, wantSpend: 192_200_000, wantThrough: "2026-12-31"},
-		{name: "before the start", campaignID: "c-1", query: "?through=2026-05-31", wantStatus: http.StatusOK, wantThrough: "2026-05-31"},
-		{name: "invalid date", campaignID: "c-1", query: "?through=yesterday", wantStatus: http.StatusBadRequest},
-		{name: "unknown campaign", campaignID: "zzz", wantStatus: http.StatusNotFound},
+		{name: "campaign defaults to yesterday", lookup: campaignSpendByID, id: "c-1", wantStatus: http.StatusOK, wantSpend: 200_000_000, wantThrough: "2026-06-04"},
+		{name: "campaign explicit day", lookup: campaignSpendByID, id: "c-2", query: "?through=2026-06-03", wantStatus: http.StatusOK, wantSpend: 576_000_000, wantThrough: "2026-06-03"},
+		{name: "campaign stops at the end date", lookup: campaignSpendByID, id: "c-3", query: "?through=2026-12-31", wantStatus: http.StatusOK, wantSpend: 192_200_000, wantThrough: "2026-12-31"},
+		{name: "campaign before the start", lookup: campaignSpendByID, id: "c-1", query: "?through=2026-05-31", wantStatus: http.StatusOK, wantThrough: "2026-05-31"},
+		{name: "campaign invalid date", lookup: campaignSpendByID, id: "c-1", query: "?through=yesterday", wantStatus: http.StatusBadRequest},
+		{name: "unknown campaign", lookup: campaignSpendByID, id: "zzz", wantStatus: http.StatusNotFound},
+		{name: "ad group on budget", lookup: adGroupSpendByID, id: "g-1", wantStatus: http.StatusOK, wantSpend: 120_000_000, wantThrough: "2026-06-04"},
+		{name: "ad group overspending", lookup: adGroupSpendByID, id: "g-4", query: "?through=2026-06-02", wantStatus: http.StatusOK, wantSpend: 144_000_000, wantThrough: "2026-06-02"},
+		{name: "ad group not started", lookup: adGroupSpendByID, id: "g-5", wantStatus: http.StatusOK, wantThrough: "2026-06-04"},
+		{name: "campaign id is not an ad group id", lookup: adGroupSpendByID, id: "c-1", wantStatus: http.StatusNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/campaigns/"+tt.campaignID+"/spend"+tt.query, nil)
-			request.SetPathValue("id", tt.campaignID)
+			request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/spend/"+tt.id+tt.query, nil)
+			request.SetPathValue("id", tt.id)
 			recorder := httptest.NewRecorder()
 
-			newCampaignSpendHandler(now)(recorder, request)
+			newSpendHandler(now, tt.lookup)(recorder, request)
 
 			if recorder.Code != tt.wantStatus {
 				t.Fatalf("status = %d, want %d", recorder.Code, tt.wantStatus)
@@ -46,8 +51,8 @@ func TestCampaignSpendHandler(t *testing.T) {
 			if err := json.NewDecoder(recorder.Body).Decode(&got); err != nil {
 				t.Fatalf("decode response: %v", err)
 			}
-			if got.CampaignID != tt.campaignID {
-				t.Errorf("campaign = %q, want %q", got.CampaignID, tt.campaignID)
+			if got.ID != tt.id {
+				t.Errorf("id = %q, want %q", got.ID, tt.id)
 			}
 			if got.SpendMicros != tt.wantSpend {
 				t.Errorf("spend = %d, want %d", got.SpendMicros, tt.wantSpend)
