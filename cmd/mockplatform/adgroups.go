@@ -17,6 +17,8 @@ type adGroup struct {
 // adGroupList is the response body of GET /campaigns/{id}/adgroups.
 type adGroupList struct {
 	AdGroups []adGroup `json:"ad_groups"`
+	// NextCursor is left out of the response on the last page.
+	NextCursor string `json:"next_cursor,omitempty"`
 }
 
 // adGroups is the fixed data served by the mock platform. The budgets of the
@@ -40,7 +42,8 @@ func findAdGroup(id string) int {
 	return -1
 }
 
-// handleAdGroups returns the ad groups of the campaign named in the URL.
+// handleAdGroups returns one page of the ad groups of the campaign named in
+// the URL. It accepts the same limit and cursor parameters as handleCampaigns.
 func handleAdGroups(w http.ResponseWriter, r *http.Request) {
 	campaignID := r.PathValue("id")
 	if findCampaign(campaignID) < 0 {
@@ -49,12 +52,20 @@ func handleAdGroups(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// An empty, non-nil slice is encoded as [] and a nil slice as null.
-	list := adGroupList{AdGroups: []adGroup{}}
+	groups := []adGroup{}
 	for _, g := range adGroups {
 		if g.CampaignID == campaignID {
-			list.AdGroups = append(list.AdGroups, g)
+			groups = append(groups, g)
 		}
 	}
+
+	idAt := func(i int) string { return groups[i].ID }
+	page, err := newPageRange(r.URL.Query(), len(groups), idAt)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	list := adGroupList{AdGroups: groups[page.start:page.end], NextCursor: page.next}
 
 	w.Header().Set("Content-Type", "application/json")
 	// These types always encode, so only the write to the client can fail.
