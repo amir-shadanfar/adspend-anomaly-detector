@@ -57,7 +57,7 @@ The mock server listens on `localhost:8080`:
 | `GET /campaigns/{id}/spend` | total spend of a campaign |
 | `GET /adgroups/{id}/spend` | total spend of an ad group |
 
-The data has three levels, as on most ad platforms: a campaign has many ad groups, and an ad group has many ads. An unknown parent ID returns 404.
+The data has three levels, as on most ad platforms: a campaign has many ad groups, and an ad group has many ads. Each of them has a start date and an optional end date, and a child runs within the dates of its parent. An unknown parent ID returns 404.
 
 All three lists are paginated the same way. They accept `limit` (1 to 100, default 50) and `cursor`, the `next_cursor` value of the previous page. The cursor is the ID of the last item seen, and the next page starts after it, so a removed item does not break a client in the middle of a run. The last page has no `next_cursor`. An invalid `limit` returns 400.
 
