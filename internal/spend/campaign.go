@@ -1,7 +1,5 @@
 package spend
 
-import "time"
-
 // Platform identifies an ad platform.
 type Platform string
 
@@ -76,11 +74,4 @@ func (c Campaign) CanActivate(candidate AdGroup, groups []AdGroup) bool {
 	}
 	excess, ok := c.ExcessAdGroupBudget(after)
 	return ok && excess == 0
-}
-
-// Snapshot is the spend of a campaign as observed at one moment.
-type Snapshot struct {
-	Campaign   CampaignKey
-	Spend      Micros // total spent so far on the day of CapturedAt
-	CapturedAt time.Time
 }
