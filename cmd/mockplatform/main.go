@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/amir-shadanfar/adspend-anomaly-detector/internal/buildinfo"
 )
@@ -22,6 +23,7 @@ func main() {
 	mux.HandleFunc("GET /version", handleVersion)
 	mux.HandleFunc("GET /campaigns", handleCampaigns)
 	mux.HandleFunc("GET /campaigns/{id}/adgroups", handleAdGroups)
+	mux.HandleFunc("GET /campaigns/{id}/spend", newCampaignSpendHandler(time.Now))
 	mux.HandleFunc("GET /adgroups/{id}/ads", handleAds)
 
 	// ListenAndServe blocks while the server runs, so it only returns on failure.
