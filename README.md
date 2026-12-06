@@ -52,12 +52,18 @@ The mock server listens on `localhost:8080`:
 | `GET /healthz` | `ok` |
 | `GET /version` | build version |
 | `GET /campaigns` | one page of campaigns as JSON |
+| `GET /campaigns/{id}/adgroups` | one page of the ad groups of a campaign |
+| `GET /adgroups/{id}/ads` | one page of the ads of an ad group |
 
-`/campaigns` accepts `limit` (1 to 100, default 50) and `cursor`, the `next_cursor` value of the previous page. The last page has no `next_cursor`.
+The data has three levels, as on most ad platforms: a campaign has many ad groups, and an ad group has many ads. An unknown parent ID returns 404.
+
+All three lists are paginated the same way. They accept `limit` (1 to 100, default 50) and `cursor`, the `next_cursor` value of the previous page. The cursor is the ID of the last item seen, and the next page starts after it, so a removed item does not break a client in the middle of a run. The last page has no `next_cursor`. An invalid `limit` returns 400.
 
 ```bash
 curl "http://localhost:8080/campaigns?limit=2"
 curl "http://localhost:8080/campaigns?limit=2&cursor=c-2"
+curl "http://localhost:8080/campaigns/c-2/adgroups?limit=2"
+curl "http://localhost:8080/adgroups/g-1/ads"
 ```
 
 ## Project layout
