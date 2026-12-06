@@ -22,7 +22,7 @@ func TestHandleCampaigns(t *testing.T) {
 		{name: "after the last campaign", query: "?cursor=c-3", wantStatus: http.StatusOK},
 		{name: "limit zero", query: "?limit=0", wantStatus: http.StatusBadRequest},
 		{name: "limit not a number", query: "?limit=abc", wantStatus: http.StatusBadRequest},
-		{name: "unknown cursor", query: "?cursor=zzz", wantStatus: http.StatusBadRequest},
+		{name: "cursor of a removed campaign", query: "?cursor=c-0", wantStatus: http.StatusOK, wantIDs: []string{"c-1", "c-2", "c-3"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
