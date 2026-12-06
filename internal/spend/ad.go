@@ -13,6 +13,8 @@ type Ad struct {
 	Key    AdKey
 	Name   string
 	Status Status
+	// Schedule lies within the schedule of the ad group.
+	Schedule Schedule
 }
 
 // Active reports whether the ad itself is enabled. It can only spend if its ad
