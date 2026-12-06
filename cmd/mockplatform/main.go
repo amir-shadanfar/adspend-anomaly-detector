@@ -22,6 +22,7 @@ func main() {
 	mux.HandleFunc("GET /version", handleVersion)
 	mux.HandleFunc("GET /campaigns", handleCampaigns)
 	mux.HandleFunc("GET /campaigns/{id}/adgroups", handleAdGroups)
+	mux.HandleFunc("GET /adgroups/{id}/ads", handleAds)
 
 	// ListenAndServe blocks while the server runs, so it only returns on failure.
 	err := http.ListenAndServe(address, mux)

@@ -29,6 +29,17 @@ var adGroups = []adGroup{
 	{ID: "g-5", CampaignID: "c-2", Name: "Generic terms", Status: "paused", DailyBudgetMicros: 30_000_000},
 }
 
+// findAdGroup returns the position of the ad group with the given ID,
+// or -1 if there is none.
+func findAdGroup(id string) int {
+	for i, g := range adGroups {
+		if g.ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
 // handleAdGroups returns the ad groups of the campaign named in the URL.
 func handleAdGroups(w http.ResponseWriter, r *http.Request) {
 	campaignID := r.PathValue("id")
