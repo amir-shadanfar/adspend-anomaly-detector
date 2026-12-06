@@ -12,6 +12,8 @@ type AdGroup struct {
 	Key    AdGroupKey
 	Name   string
 	Status Status
+	// Schedule lies within the schedule of the campaign.
+	Schedule Schedule
 	// Budget limits this ad group only. The campaign budget still applies
 	// to all of its ad groups together.
 	Budget Budget

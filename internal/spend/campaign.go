@@ -25,6 +25,7 @@ type Campaign struct {
 	Name     string
 	Status   Status
 	Currency string // ISO 4217 code, for example "EUR"
+	Schedule Schedule
 	Budget   Budget
 }
 
@@ -39,7 +40,7 @@ func (c Campaign) Active() bool {
 // The second result is false if one of the budgets involved cannot be
 // calculated.
 func (c Campaign) ExcessAdGroupBudget(groups []AdGroup) (Micros, bool) {
-	limit, ok := c.Budget.PerDay()
+	limit, ok := c.Budget.PerDay(c.Schedule)
 	if !ok {
 		return 0, false
 	}
@@ -48,7 +49,7 @@ func (c Campaign) ExcessAdGroupBudget(groups []AdGroup) (Micros, bool) {
 		if g.Key.Campaign != c.Key || !g.Active() {
 			continue
 		}
-		perDay, ok := g.Budget.PerDay()
+		perDay, ok := g.Budget.PerDay(g.Schedule)
 		if !ok {
 			return 0, false
 		}
