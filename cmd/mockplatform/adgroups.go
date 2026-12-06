@@ -12,6 +12,12 @@ type adGroup struct {
 	Name              string `json:"name"`
 	Status            string `json:"status"`
 	DailyBudgetMicros int64  `json:"daily_budget_micros"`
+	StartDate         string `json:"start_date"`         // YYYY-MM-DD
+	EndDate           string `json:"end_date,omitempty"` // YYYY-MM-DD, empty if open-ended
+
+	// spendPermille is how much of its daily budget the ad group really spends,
+	// in thousandths: 1000 is exactly on budget. It is not part of the API.
+	spendPermille int64
 }
 
 // adGroupList is the response body of GET /campaigns/{id}/adgroups.
@@ -24,11 +30,11 @@ type adGroupList struct {
 // adGroups is the fixed data served by the mock platform. The budgets of the
 // active ad groups of a campaign stay within the budget of the campaign.
 var adGroups = []adGroup{
-	{ID: "g-1", CampaignID: "c-1", Name: "Germany", Status: "active", DailyBudgetMicros: 30_000_000},
-	{ID: "g-2", CampaignID: "c-1", Name: "Austria", Status: "active", DailyBudgetMicros: 20_000_000},
-	{ID: "g-3", CampaignID: "c-2", Name: "Brand terms", Status: "active", DailyBudgetMicros: 70_000_000},
-	{ID: "g-4", CampaignID: "c-2", Name: "Competitor terms", Status: "active", DailyBudgetMicros: 40_000_000},
-	{ID: "g-5", CampaignID: "c-2", Name: "Generic terms", Status: "paused", DailyBudgetMicros: 30_000_000},
+	{ID: "g-1", CampaignID: "c-1", Name: "Germany", Status: "active", DailyBudgetMicros: 30_000_000, StartDate: "2026-06-01", EndDate: "2026-08-31", spendPermille: 1000},
+	{ID: "g-2", CampaignID: "c-1", Name: "Austria", Status: "active", DailyBudgetMicros: 20_000_000, StartDate: "2026-06-01", EndDate: "2026-08-31", spendPermille: 1000},
+	{ID: "g-3", CampaignID: "c-2", Name: "Brand terms", Status: "active", DailyBudgetMicros: 70_000_000, StartDate: "2026-06-01", spendPermille: 1500},
+	{ID: "g-4", CampaignID: "c-2", Name: "Competitor terms", Status: "active", DailyBudgetMicros: 40_000_000, StartDate: "2026-06-01", spendPermille: 1800},
+	{ID: "g-5", CampaignID: "c-2", Name: "Generic terms", Status: "paused", DailyBudgetMicros: 30_000_000, StartDate: "2026-06-15", spendPermille: 500},
 }
 
 // findAdGroup returns the position of the ad group with the given ID,
