@@ -3,6 +3,8 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"sync"
 	"testing"
 )
 
@@ -37,4 +39,54 @@ func TestWithRateLimit(t *testing.T) {
 			}
 		})
 	}
+}
+
+// answers calls chance n times and collects the results.
+func answers(chance func() bool, n int) []bool {
+	got := make([]bool, n)
+	for i := range got {
+		got[i] = chance()
+	}
+	return got
+}
+
+func TestNewChance(t *testing.T) {
+	tests := []struct {
+		name        string
+		probability float64
+		want        bool
+	}{
+		{name: "never", probability: 0, want: false},
+		{name: "always", probability: 1, want: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for i, got := range answers(newChance(1, tt.probability), 100) {
+				if got != tt.want {
+					t.Fatalf("answer %d = %t, want %t", i, got, tt.want)
+				}
+			}
+		})
+	}
+}
+
+func TestNewChanceRepeatsWithTheSameSeed(t *testing.T) {
+	first := answers(newChance(42, 0.5), 100)
+	second := answers(newChance(42, 0.5), 100)
+
+	if !slices.Equal(first, second) {
+		t.Errorf("same seed gave different answers:\n%v\n%v", first, second)
+	}
+}
+
+// The race detector (go test -race) fails this test if the random source is
+// used without the lock.
+func TestNewChanceConcurrentUse(_ *testing.T) {
+	chance := newChance(1, 0.5)
+
+	var wg sync.WaitGroup
+	for range 50 {
+		wg.Go(func() { answers(chance, 100) })
+	}
+	wg.Wait()
 }
