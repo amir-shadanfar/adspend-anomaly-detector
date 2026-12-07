@@ -41,6 +41,35 @@ func TestWithRateLimit(t *testing.T) {
 	}
 }
 
+func TestWithServerError(t *testing.T) {
+	tests := []struct {
+		name       string
+		failing    bool
+		wantStatus int
+		wantCalled bool
+	}{
+		{name: "healthy", failing: false, wantStatus: http.StatusOK, wantCalled: true},
+		{name: "failing", failing: true, wantStatus: http.StatusInternalServerError},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			called := false
+			next := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true })
+			handler := withServerError(next, func() bool { return tt.failing })
+			recorder := httptest.NewRecorder()
+
+			handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/campaigns", nil))
+
+			if recorder.Code != tt.wantStatus {
+				t.Errorf("status = %d, want %d", recorder.Code, tt.wantStatus)
+			}
+			if called != tt.wantCalled {
+				t.Errorf("next called = %t, want %t", called, tt.wantCalled)
+			}
+		})
+	}
+}
+
 // answers calls chance n times and collects the results.
 func answers(chance func() bool, n int) []bool {
 	got := make([]bool, n)
