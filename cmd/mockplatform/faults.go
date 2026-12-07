@@ -33,3 +33,15 @@ func withRateLimit(next http.Handler, limited func() bool) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+// withServerError wraps next with a simulated server failure. When failing
+// reports true, the request is answered with 500 and next is not called.
+func withServerError(next http.Handler, failing func() bool) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if failing() {
+			http.Error(w, "server error", http.StatusInternalServerError)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
