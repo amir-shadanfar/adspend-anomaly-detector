@@ -24,8 +24,8 @@ check: lint test build ## Run lint, tests and build
 run-detector: ## Run the detector
 	go run ./cmd/detector
 
-run-mockplatform: ## Run the mock ad platform server
-	go run ./cmd/mockplatform
+run-mockplatform: ## Run the mock ad platform server (ARGS="-rate-limit=0.2")
+	go run ./cmd/mockplatform $(ARGS)
 
 clean: ## Remove build output
 	rm -rf $(BIN_DIR)
