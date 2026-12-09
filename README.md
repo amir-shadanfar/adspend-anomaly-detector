@@ -71,6 +71,23 @@ curl "http://localhost:8080/adgroups/g-1/ads"
 curl "http://localhost:8080/campaigns/c-1/spend?through=2026-06-04"
 ```
 
+#### Simulated failures
+
+By default the server never fails. Flags turn on the failures a real platform shows:
+
+| Flag | Effect | Default |
+|---|---|---|
+| `-rate-limit` | share of requests answered with `429` and `Retry-After: 1` (0 to 1) | `0` |
+| `-error-rate` | share of the remaining requests answered with `500` (0 to 1) | `0` |
+| `-max-latency` | each remaining request waits a random time up to this long, for example `500ms` | `0` |
+| `-seed` | the same seed gives the same sequence of failures | `1` |
+
+```bash
+go run ./cmd/mockplatform -rate-limit=0.2 -error-rate=0.1 -max-latency=500ms
+```
+
+The rate limit is checked first, so a limited request is never slowed down or counted as an error. A request whose client has gone away stops waiting at once. The settings apply to the platform endpoints only; `/healthz` and `/version` always answer normally.
+
 ## Project layout
 
 ```
