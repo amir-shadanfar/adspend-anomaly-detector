@@ -202,3 +202,50 @@ func TestNewDelayConcurrentUse(_ *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestFaultSettingsValidate(t *testing.T) {
+	tests := []struct {
+		name     string
+		settings faultSettings
+		wantErr  bool
+	}{
+		{name: "zero value", settings: faultSettings{}},
+		{name: "all set", settings: faultSettings{rateLimit: 0.2, errorRate: 1, maxLatency: time.Second}},
+		{name: "rate limit above 1", settings: faultSettings{rateLimit: 20}, wantErr: true},
+		{name: "negative error rate", settings: faultSettings{errorRate: -0.1}, wantErr: true},
+		{name: "negative latency", settings: faultSettings{maxLatency: -time.Second}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := tt.settings.validate(); (err != nil) != tt.wantErr {
+				t.Errorf("validate() error = %v, want error: %t", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestWithFaults(t *testing.T) {
+	tests := []struct {
+		name       string
+		settings   faultSettings
+		wantStatus int
+	}{
+		{name: "no faults", settings: faultSettings{}, wantStatus: http.StatusOK},
+		{name: "always limited", settings: faultSettings{rateLimit: 1}, wantStatus: http.StatusTooManyRequests},
+		{name: "always failing", settings: faultSettings{errorRate: 1}, wantStatus: http.StatusInternalServerError},
+		{name: "limited wins over failing", settings: faultSettings{rateLimit: 1, errorRate: 1}, wantStatus: http.StatusTooManyRequests},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			next := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+			handler := withFaults(next, tt.settings)
+			recorder := httptest.NewRecorder()
+
+			handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/campaigns", nil))
+
+			if recorder.Code != tt.wantStatus {
+				t.Errorf("status = %d, want %d", recorder.Code, tt.wantStatus)
+			}
+		})
+	}
+}

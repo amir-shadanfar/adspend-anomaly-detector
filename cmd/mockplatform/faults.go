@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"net/http"
 	"sync"
@@ -76,4 +77,36 @@ func withLatency(next http.Handler, delay func() time.Duration) http.Handler {
 			// Nobody is waiting for a response.
 		}
 	})
+}
+
+// faultSettings controls which failures the mock platform simulates. The zero
+// value simulates none.
+type faultSettings struct {
+	rateLimit  float64       // probability of a 429 response, 0 to 1
+	errorRate  float64       // probability of a 500 response, 0 to 1
+	maxLatency time.Duration // longest added delay
+	seed       uint64        // makes the failures repeatable
+}
+
+// validate reports whether the settings make sense.
+func (s faultSettings) validate() error {
+	if s.rateLimit < 0 || s.rateLimit > 1 {
+		return fmt.Errorf("rate limit %v is not between 0 and 1", s.rateLimit)
+	}
+	if s.errorRate < 0 || s.errorRate > 1 {
+		return fmt.Errorf("error rate %v is not between 0 and 1", s.errorRate)
+	}
+	if s.maxLatency < 0 {
+		return fmt.Errorf("max latency %v is negative", s.maxLatency)
+	}
+	return nil
+}
+
+// withFaults wraps next with all simulated failures. The rate limit is the
+// outermost layer, so a limited request costs nothing, as on a real platform.
+// Each decision gets its own seed so that they are independent.
+func withFaults(next http.Handler, s faultSettings) http.Handler {
+	handler := withLatency(next, newDelay(s.seed, s.maxLatency))
+	handler = withServerError(handler, newChance(s.seed+1, s.errorRate))
+	return withRateLimit(handler, newChance(s.seed+2, s.rateLimit))
 }
