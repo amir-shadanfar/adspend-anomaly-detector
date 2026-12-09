@@ -21,6 +21,23 @@ func newChance(seed uint64, probability float64) func() bool {
 	}
 }
 
+// newDelay returns a function that gives a random duration from 0 up to and
+// including longest. The same seed gives the same sequence. It is safe for
+// concurrent use. A longest of 0 or less always gives 0.
+func newDelay(seed uint64, longest time.Duration) func() time.Duration {
+	var mu sync.Mutex // guards random
+	random := rand.New(rand.NewPCG(seed, 0))
+
+	return func() time.Duration {
+		if longest <= 0 {
+			return 0
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		return time.Duration(random.Int64N(int64(longest) + 1))
+	}
+}
+
 // withRateLimit wraps next with a simulated rate limit. When limited reports
 // true, the request is answered with 429 and a Retry-After header, and next is
 // not called.

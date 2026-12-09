@@ -155,3 +155,50 @@ func TestNewChanceConcurrentUse(_ *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestNewDelay(t *testing.T) {
+	tests := []struct {
+		name    string
+		longest time.Duration
+	}{
+		{name: "no delay", longest: 0},
+		{name: "negative max", longest: -time.Second},
+		{name: "up to 50ms", longest: 50 * time.Millisecond},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			delay := newDelay(1, tt.longest)
+			upper := max(tt.longest, 0)
+
+			for range 1000 {
+				if got := delay(); got < 0 || got > upper {
+					t.Fatalf("delay = %v, want between 0 and %v", got, upper)
+				}
+			}
+		})
+	}
+}
+
+func TestNewDelayRepeatsWithTheSameSeed(t *testing.T) {
+	first, second := newDelay(42, time.Second), newDelay(42, time.Second)
+
+	for i := range 100 {
+		if a, b := first(), second(); a != b {
+			t.Fatalf("call %d: %v != %v", i, a, b)
+		}
+	}
+}
+
+func TestNewDelayConcurrentUse(_ *testing.T) {
+	delay := newDelay(1, time.Second)
+
+	var wg sync.WaitGroup
+	for range 50 {
+		wg.Go(func() {
+			for range 100 {
+				delay()
+			}
+		})
+	}
+	wg.Wait()
+}
