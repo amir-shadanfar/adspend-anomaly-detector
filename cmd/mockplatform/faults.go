@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"sync"
+	"time"
 )
 
 // newChance returns a function that reports true with the given probability,
@@ -43,5 +44,19 @@ func withServerError(next http.Handler, failing func() bool) http.Handler {
 			return
 		}
 		next.ServeHTTP(w, r)
+	})
+}
+
+// withLatency wraps next with a simulated slow platform: it waits for the
+// duration returned by delay before calling next. If the request is cancelled
+// while waiting, for example because the client gave up, next is not called.
+func withLatency(next http.Handler, delay func() time.Duration) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-time.After(delay()):
+			next.ServeHTTP(w, r)
+		case <-r.Context().Done():
+			// Nobody is waiting for a response.
+		}
 	})
 }
