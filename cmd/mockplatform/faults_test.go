@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestWithRateLimit(t *testing.T) {
@@ -65,6 +67,40 @@ func TestWithServerError(t *testing.T) {
 			}
 			if called != tt.wantCalled {
 				t.Errorf("next called = %t, want %t", called, tt.wantCalled)
+			}
+		})
+	}
+}
+
+func TestWithLatency(t *testing.T) {
+	tests := []struct {
+		name       string
+		delay      time.Duration
+		cancelled  bool
+		wantCalled bool
+	}{
+		{name: "waits, then calls next", delay: 10 * time.Millisecond, wantCalled: true},
+		{name: "client gave up", delay: time.Hour, cancelled: true, wantCalled: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			if tt.cancelled {
+				cancel()
+			}
+			called := false
+			next := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true })
+			handler := withLatency(next, func() time.Duration { return tt.delay })
+			start := time.Now()
+
+			handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(ctx, http.MethodGet, "/campaigns", nil))
+
+			if called != tt.wantCalled {
+				t.Errorf("next called = %t, want %t", called, tt.wantCalled)
+			}
+			if elapsed := time.Since(start); tt.wantCalled && elapsed < tt.delay {
+				t.Errorf("returned after %v, want at least %v", elapsed, tt.delay)
 			}
 		})
 	}
