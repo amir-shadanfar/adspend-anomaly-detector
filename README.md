@@ -84,6 +84,8 @@ By default the server never fails. Flags turn on the failures a real platform sh
 
 ```bash
 go run ./cmd/mockplatform -rate-limit=0.2 -error-rate=0.1 -max-latency=500ms
+# or through make
+make run-mockplatform ARGS="-rate-limit=0.2 -error-rate=0.1 -max-latency=500ms"
 ```
 
 The rate limit is checked first, so a limited request is never slowed down or counted as an error. A request whose client has gone away stops waiting at once. The settings apply to the platform endpoints only; `/healthz` and `/version` always answer normally.
