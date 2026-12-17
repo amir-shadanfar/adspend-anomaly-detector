@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 type sample struct {
@@ -53,6 +54,25 @@ func TestClientGet(t *testing.T) {
 				t.Errorf("name = %q, want %q", got.Name, tt.wantName)
 			}
 		})
+	}
+}
+
+func TestClientGetRetryAfter(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Retry-After", "2")
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer server.Close()
+
+	var got sample
+	err := New(server.URL, nil).get(t.Context(), "/campaigns", &got)
+
+	var statusErr *StatusError
+	if !errors.As(err, &statusErr) {
+		t.Fatalf("error = %v, want a *StatusError", err)
+	}
+	if want := 2 * time.Second; statusErr.RetryAfter != want {
+		t.Errorf("RetryAfter = %v, want %v", statusErr.RetryAfter, want)
 	}
 }
 
